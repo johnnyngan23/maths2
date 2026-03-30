@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小二數學：歡樂購物城 (香港貨幣)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans HK', sans-serif;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#bbf7d0 2px, transparent 2px);
+            background-size: 30px 30px;
+            user-select: none;
+        }
+
+        /* 貨幣通用樣式 */
+        .money-item {
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .money-item:hover {
+            transform: scale(1.1) translateY(-2px);
+        }
+        .money-item:active {
+            transform: scale(0.95);
+        }
+
+        /* 紙幣樣式 */
+        .note {
+            width: 100px;
+            height: 50px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.1rem;
+            color: white;
+            border: 2px solid rgba(255,255,255,0.5);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        .note::before {
+            content: '';
+            position: absolute;
+            left: 5px;
+            right: 5px;
+            top: 5px;
+            bottom: 5px;
+            border: 1px dashed rgba(255,255,255,0.4);
+            pointer-events: none;
+        }
+        .note-1000 { background: linear-gradient(135deg, #f59e0b, #d97706); } /* 橙金 */
+        .note-500 { background: linear-gradient(135deg, #78350f, #92400e); }  /* 棕色 */
+        .note-100 { background: linear-gradient(135deg, #dc2626, #b91c1c); }  /* 紅色 */
+        .note-50 { background: linear-gradient(135deg, #16a34a, #15803d); }   /* 綠色 */
+        .note-20 { background: linear-gradient(135deg, #2563eb, #1d4ed8); }   /* 藍色 */
+        .note-10 { background: linear-gradient(135deg, #9333ea, #7e22ce); }   /* 紫色 */
+
+        /* 硬幣樣式 */
+        .coin {
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            box-shadow: inset 0 0 0 2px rgba(255,255,255,0.3), 0 4px 6px rgba(0,0,0,0.2);
+            text-shadow: 1px 1px 1px rgba(255,255,255,0.5);
+            color: #333;
+        }
+        /* 10元 雙色 */
+        .coin-10 { width: 55px; height: 55px; background: radial-gradient(circle, #fcd34d 40%, #e5e7eb 41%); border: 2px solid #9ca3af; font-size: 1.1rem; }
+        /* 5元 銀色厚 */
+        .coin-5 { width: 50px; height: 50px; background: linear-gradient(135deg, #e5e7eb, #9ca3af); border: 3px solid #6b7280; font-size: 1.1rem; }
+        /* 2元 銀色波浪 (用border-radius模擬) */
+        .coin-2 { width: 45px; height: 45px; background: linear-gradient(135deg, #e5e7eb, #9ca3af); border-radius: 40% 60% 60% 40% / 50% 50% 50% 50%; font-size: 1rem; }
+        /* 1元 銀色 */
+        .coin-1 { width: 40px; height: 40px; background: linear-gradient(135deg, #e5e7eb, #9ca3af); font-size: 1rem; }
+        /* 5角 金黃 */
+        .coin-05 { width: 38px; height: 38px; background: linear-gradient(135deg, #fde047, #ca8a04); font-size: 0.9rem; }
+        /* 2角 金黃波浪 */
+        .coin-02 { width: 35px; height: 35px; background: linear-gradient(135deg, #fde047, #ca8a04); border-radius: 50% 40% 50% 40% / 40% 50% 40% 50%; font-size: 0.8rem; }
+        /* 1角 金黃 */
+        .coin-01 { width: 30px; height: 30px; background: linear-gradient(135deg, #fde047, #ca8a04); font-size: 0.7rem; }
+
+        /* 動畫 */
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: pop 0.4s ease-out forwards; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-8px); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+
+        /* 證書樣式 */
+        .cert-gold { background: linear-gradient(135deg, #fef08a, #f59e0b); border-color: #d97706; color: #78350f; }
+        .cert-silver { background: linear-gradient(135deg, #f3f4f6, #9ca3af); border-color: #6b7280; color: #1f2937; }
+        .cert-bronze { background: linear-gradient(135deg, #fed7aa, #ea580c); border-color: #c2410c; color: #431407; }
+
+        .hidden-screen { display: none !important; }
+
+        /* 自定義滾動條 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col text-gray-800">
+
+    <!-- 頂部導航 / 狀態列 -->
+    <header class="bg-white shadow-md p-3 sm:p-4 flex justify-between items-center z-10 relative border-b-4 border-green-400">
+        <div class="flex items-center gap-3">
+            <div class="bg-green-100 p-2 rounded-full text-green-600">
+                <i class="fa-solid fa-store text-xl sm:text-2xl"></i>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-black text-green-700 tracking-wider">歡樂購物城</h1>
+        </div>
+        
+        <div id="game-stats" class="hidden-screen flex items-center gap-4 sm:gap-6 bg-gray-50 px-4 py-2 rounded-2xl border-2 border-gray-200">
+            <!-- 計時器 -->
+            <div class="flex items-center gap-2 text-lg sm:text-xl font-bold">
+                <span class="text-blue-500"><i class="fa-solid fa-clock"></i></span>
+                <span id="timer-display" class="text-gray-700">30s</span>
+            </div>
+            <div class="w-px h-6 bg-gray-300"></div>
+            <div class="flex items-center gap-2 text-lg sm:text-xl font-bold">
+                <span class="text-yellow-500"><i class="fa-solid fa-star"></i></span>
+                <span id="score-display" class="text-gray-700">0 / 5</span>
+            </div>
+            <div class="w-px h-6 bg-gray-300"></div>
+            <div class="flex items-center gap-2 text-lg sm:text-xl font-bold">
+                <span class="text-red-500"><i class="fa-solid fa-heart"></i></span>
+                <span id="lives-display" class="text-gray-700">3</span>
+            </div>
+            <button onclick="returnToMenu()" class="ml-2 text-gray-400 hover:text-red-500 transition">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 登入畫面 -->
+    <main id="login-screen" class="flex-1 flex flex-col items-center justify-center p-4 relative overflow-y-auto z-20">
+        <div class="bg-white rounded-3xl p-8 shadow-2xl max-w-md w-full text-center border-4 border-green-300 animate-pop">
+            <div class="text-6xl mb-4">🎒</div>
+            <h2 class="text-3xl font-black text-gray-800 mb-6">歡迎同學</h2>
+            <p class="text-gray-600 font-bold mb-4">請先輸入你的學號：</p>
+            <input type="text" id="student-id-input" placeholder="例如：2A01" class="w-full text-center text-2xl p-4 border-4 border-gray-200 rounded-xl mb-6 focus:border-green-400 focus:outline-none font-bold">
+            <button onclick="login()" class="bg-green-500 hover:bg-green-600 text-white font-black text-2xl px-8 py-4 rounded-2xl shadow-lg w-full transform hover:-translate-y-1 transition">
+                進入大堂 <i class="fa-solid fa-play ml-2"></i>
+            </button>
+        </div>
+    </main>
+
+    <!-- 主畫面 (選擇商店) -->
+    <main id="menu-screen" class="hidden-screen flex-1 flex flex-col items-center justify-center p-4 relative overflow-y-auto">
+        <div class="text-center mb-8 animate-float">
+            <div class="text-6xl mb-4">🛒🛍️</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-gray-800 mb-2">歡迎來到購物城！</h2>
+            <p class="text-lg text-gray-600 font-bold">請選擇你想去的商店開始購物任務：</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full px-4">
+            <!-- 商店 1: 電器店 (紙幣) -->
+            <button onclick="startGame('notes')" class="group relative bg-white rounded-3xl p-6 shadow-xl border-4 border-blue-200 hover:border-blue-400 transform hover:-translate-y-2 transition-all duration-300 flex flex-col items-center">
+                <div class="absolute -top-6 bg-blue-500 text-white text-sm font-bold px-4 py-1 rounded-full shadow-md group-hover:scale-110 transition">第一關</div>
+                <div class="text-6xl mb-4">🔌</div>
+                <h3 class="text-2xl font-black text-blue-700 mb-2">開心電器店</h3>
+                <p class="text-gray-500 font-bold bg-blue-50 px-3 py-1 rounded-lg">只使用「紙幣」</p>
+            </button>
+
+            <!-- 商店 2: 文具店 (硬幣) -->
+            <button onclick="startGame('coins')" class="group relative bg-white rounded-3xl p-6 shadow-xl border-4 border-orange-200 hover:border-orange-400 transform hover:-translate-y-2 transition-all duration-300 flex flex-col items-center">
+                <div class="absolute -top-6 bg-orange-500 text-white text-sm font-bold px-4 py-1 rounded-full shadow-md group-hover:scale-110 transition">第二關</div>
+                <div class="text-6xl mb-4">✏️</div>
+                <h3 class="text-2xl font-black text-orange-700 mb-2">學習文具店</h3>
+                <p class="text-gray-500 font-bold bg-orange-50 px-3 py-1 rounded-lg">只使用「硬幣」</p>
+            </button>
+
+            <!-- 商店 3: 百貨公司 (綜合) -->
+            <button onclick="startGame('mixed')" class="group relative bg-white rounded-3xl p-6 shadow-xl border-4 border-purple-200 hover:border-purple-400 transform hover:-translate-y-2 transition-all duration-300 flex flex-col items-center">
+                <div class="absolute -top-6 bg-purple-500 text-white text-sm font-bold px-4 py-1 rounded-full shadow-md group-hover:scale-110 transition">挑戰關</div>
+                <div class="text-6xl mb-4">🏬</div>
+                <h3 class="text-2xl font-black text-purple-700 mb-2">大型百貨公司</h3>
+                <p class="text-gray-500 font-bold bg-purple-50 px-3 py-1 rounded-lg">使用「紙幣 + 硬幣」</p>
+            </button>
+        </div>
+    </main>
+
+    <!-- 遊戲畫面 -->
+    <main id="game-screen" class="hidden-screen flex-1 flex flex-col md:flex-row p-4 gap-4 overflow-hidden max-w-7xl mx-auto w-full">
+        
+        <!-- 左側：商品區與付款盤 -->
+        <div class="flex-1 flex flex-col gap-4 min-w-[300px]">
+            <!-- 商品卡片 -->
+            <div class="bg-white rounded-3xl p-6 shadow-lg border-2 border-gray-100 flex flex-col items-center justify-center relative overflow-hidden h-48 shrink-0">
+                <div class="absolute top-0 right-0 bg-red-500 text-white font-black text-xl px-4 py-2 rounded-bl-2xl shadow-md">
+                    售價: <span id="item-price" class="text-2xl">--</span>
+                </div>
+                <div id="item-icon" class="text-7xl mb-2 animate-pop">❓</div>
+                <h2 id="item-name" class="text-2xl font-black text-gray-800">準備中...</h2>
+            </div>
+
+            <!-- 付款盤 (Tray) -->
+            <div class="bg-gray-100 rounded-3xl p-4 shadow-inner border-4 border-dashed border-gray-300 flex-1 flex flex-col relative">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-lg font-bold text-gray-600"><i class="fa-solid fa-tray-arrow-down mr-2"></i>你的付款盤</h3>
+                    <button onclick="clearTray()" class="text-sm font-bold text-red-500 hover:bg-red-50 px-3 py-1 rounded-lg transition">
+                        <i class="fa-solid fa-trash-can mr-1"></i>清空
+                    </button>
+                </div>
+                
+                <!-- 放入的錢幣將顯示在這裡 -->
+                <div id="tray-area" class="flex-1 flex flex-wrap content-start gap-3 p-2 overflow-y-auto min-h-[100px]">
+                    <!-- JS 生成 -->
+                </div>
+
+                <!-- 總計與確認按鈕 -->
+                <div class="mt-4 bg-white rounded-2xl p-4 shadow-md flex justify-between items-center border-2 border-gray-200">
+                    <div class="text-gray-700 font-bold">
+                        目前放入：<br>
+                        <span id="current-total" class="text-2xl text-blue-600 font-black">0元</span>
+                    </div>
+                    <button onclick="checkAnswer()" class="bg-green-500 hover:bg-green-600 text-white font-black text-xl px-8 py-3 rounded-xl shadow-lg transform hover:-translate-y-1 transition active:scale-95">
+                        付款 <i class="fa-solid fa-circle-check ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側：銀包 (Wallet) -->
+        <div class="md:w-96 bg-white rounded-3xl shadow-lg border-2 border-gray-100 flex flex-col h-full overflow-hidden">
+            <div class="bg-amber-100 p-4 border-b-2 border-amber-200 flex items-center justify-between">
+                <h3 class="text-xl font-black text-amber-800"><i class="fa-solid fa-wallet mr-2"></i>我的銀包</h3>
+                <span class="text-xs font-bold text-amber-600 bg-amber-200 px-2 py-1 rounded-md">點擊取出</span>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
+                <!-- 紙幣區 -->
+                <div id="wallet-notes-section">
+                    <h4 class="text-sm font-bold text-gray-400 mb-3 border-b pb-1">紙幣</h4>
+                    <div id="wallet-notes" class="flex flex-wrap gap-3 justify-center">
+                        <!-- JS 生成 -->
+                    </div>
+                </div>
+
+                <!-- 硬幣區 -->
+                <div id="wallet-coins-section">
+                    <h4 class="text-sm font-bold text-gray-400 mb-3 border-b pb-1">硬幣</h4>
+                    <div id="wallet-coins" class="flex flex-wrap gap-4 justify-center items-center">
+                        <!-- JS 生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 結算畫面 -->
+    <main id="result-screen" class="hidden-screen flex-1 flex flex-col items-center justify-center p-4">
+        <div id="certificate-box" class="bg-white rounded-3xl p-8 shadow-2xl max-w-2xl w-full text-center border-8 transform transition-all relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none" style="background-image: repeating-linear-gradient(45deg, transparent, transparent 20px, #000 20px, #000 40px);"></div>
+            <div class="relative z-10">
+                <div id="result-icon" class="text-8xl mb-4">🏆</div>
+                <h1 class="text-4xl font-black mb-2 tracking-widest uppercase">優異證書</h1>
+                <p class="text-xl font-bold mb-4">特頒此證，以資鼓勵</p>
+                
+                <div class="bg-white bg-opacity-70 rounded-xl p-6 mb-6 shadow-inner inline-block w-full max-w-sm">
+                    <p class="text-2xl font-bold mb-2">學號：<span id="cert-student-id" class="text-blue-700"></span></p>
+                    <h2 id="result-title" class="text-2xl font-black mb-4">任務完成！</h2>
+                    <p class="text-lg font-bold mb-1">得分：</p>
+                    <div class="text-6xl font-black mb-2 animate-bounce">
+                        <span id="final-score">0</span> / 5
+                    </div>
+                </div>
+
+                <p id="sending-msg" class="text-sm font-bold text-gray-600 mb-6 bg-white bg-opacity-50 inline-block px-4 py-1 rounded-full"><i class="fa-solid fa-spinner fa-spin mr-1"></i> 正在傳送成績至系統...</p>
+                
+                <br>
+                <button onclick="returnToMenu()" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-xl px-8 py-4 rounded-2xl shadow-lg transform hover:-translate-y-1 transition w-full sm:w-auto">
+                    返回大堂 <i class="fa-solid fa-house ml-2"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 回饋提示框 (Overlay) -->
+    <div id="feedback-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden-screen">
+        <div id="feedback-box" class="bg-white rounded-3xl p-8 max-w-sm w-full text-center transform scale-90 transition-transform duration-300">
+            <div id="feedback-icon" class="text-6xl mb-4">✅</div>
+            <h3 id="feedback-title" class="text-2xl font-black mb-2">正確！</h3>
+            <p id="feedback-msg" class="text-gray-600 font-bold mb-6">太棒了，剛好足夠！</p>
+            <button onclick="nextStep()" id="feedback-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-black text-lg px-6 py-2 rounded-xl w-full shadow-md">
+                下一題
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 貨幣資料定義 ---
+        // 為了避免浮點數計算誤差，所有金額內部以「仙」(cents) 為單位計算。1元 = 100仙。
+        const currencyData = {
+            notes: [
+                { val: 100000, label: '$1000', class: 'note note-1000' },
+                { val: 50000, label: '$500', class: 'note note-500' },
+                { val: 10000, label: '$100', class: 'note note-100' },
+                { val: 5000, label: '$50', class: 'note note-50' },
+                { val: 2000, label: '$20', class: 'note note-20' },
+                { val: 1000, label: '$10', class: 'note note-10' }
+            ],
+            coins: [
+                { val: 1000, label: '10', class: 'coin coin-10' },
+                { val: 500, label: '5', class: 'coin coin-5' },
+                { val: 200, label: '2', class: 'coin coin-2' },
+                { val: 100, label: '1', class: 'coin coin-1' },
+                { val: 50, label: '5角', class: 'coin coin-05' },
+                { val: 20, label: '2角', class: 'coin coin-02' },
+                { val: 10, label: '1角', class: 'coin coin-01' }
+            ]
+        };
+
+        // --- 題庫定義 (價格單位：仙) ---
+        const itemBanks = {
+            notes: [
+                { name: "風扇", icon: "🌬️", price: 15000 },
+                { name: "烤麵包機", icon: "🍞", price: 12000 },
+                { name: "電水煲", icon: "🫖", price: 28000 },
+                { name: "微波爐", icon: "🍲", price: 65000 },
+                { name: "耳機", icon: "🎧", price: 32000 },
+                { name: "吸塵機", icon: "🧹", price: 115000 },
+                { name: "電子琴", icon: "🎹", price: 85000 },
+                { name: "護眼檯燈", icon: "💡", price: 19000 }
+            ],
+            coins: [
+                { name: "鉛筆", icon: "✏️", price: 250 },
+                { name: "擦膠", icon: "🧽", price: 420 },
+                { name: "間尺", icon: "📏", price: 580 },
+                { name: "筆記簿", icon: "📓", price: 1250 },
+                { name: "螢光筆", icon: "🖍️", price: 830 },
+                { name: "剪刀", icon: "✂️", price: 1550 },
+                { name: "膠水", icon: "🧴", price: 610 },
+                { name: "顏色筆", icon: "🎨", price: 1880 }
+            ],
+            mixed: [
+                { name: "故事書", icon: "📖", price: 4550 },
+                { name: "玩具車", icon: "🚗", price: 8220 },
+                { name: "書包", icon: "🎒", price: 15550 },
+                { name: "外套", icon: "🧥", price: 23080 },
+                { name: "籃球", icon: "🏀", price: 8950 },
+                { name: "水樽", icon: "💧", price: 3420 },
+                { name: "帽子", icon: "🧢", price: 5690 },
+                { name: "手錶", icon: "⌚", price: 12850 }
+            ]
+        };
+
+        // --- 遊戲狀態變數 ---
+        let studentId = '';
+        let currentMode = '';
+        let currentQuestions = [];
+        let questionIndex = 0;
+        let score = 0;
+        let lives = 3;
+        let trayItems = []; // 存放使用者選取的貨幣對象
+        let timerInterval = null;
+        let timeLeft = 30;
+        let wrongRecords = []; // 記錄答錯的題目資訊
+
+        // 請將下方的 URL 替換為您的 Google Apps Script Web App URL
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw6x6pOyZG9H2u99sLXDTVfmraz5uNIYo9j_0PtIFIjuSo5d7bDZKWSd3M23oUuVwIr/exec';
+
+        // --- DOM 元素 ---
+        const elLogin = document.getElementById('login-screen');
+        const elStudentIdInput = document.getElementById('student-id-input');
+        const elMenu = document.getElementById('menu-screen');
+        const elGame = document.getElementById('game-screen');
+        const elResult = document.getElementById('result-screen');
+        const elStats = document.getElementById('game-stats');
+        const elTimer = document.getElementById('timer-display');
+        const elScore = document.getElementById('score-display');
+        const elLives = document.getElementById('lives-display');
+        
+        const elItemName = document.getElementById('item-name');
+        const elItemIcon = document.getElementById('item-icon');
+        const elItemPrice = document.getElementById('item-price');
+        
+        const elTrayArea = document.getElementById('tray-area');
+        const elCurrentTotal = document.getElementById('current-total');
+        
+        const elWalletNotesSection = document.getElementById('wallet-notes-section');
+        const elWalletNotes = document.getElementById('wallet-notes');
+        const elWalletCoinsSection = document.getElementById('wallet-coins-section');
+        const elWalletCoins = document.getElementById('wallet-coins');
+
+        const elFeedbackModal = document.getElementById('feedback-modal');
+        const elFeedbackBox = document.getElementById('feedback-box');
+        const elFeedbackIcon = document.getElementById('feedback-icon');
+        const elFeedbackTitle = document.getElementById('feedback-title');
+        const elFeedbackMsg = document.getElementById('feedback-msg');
+        const elFeedbackBtn = document.getElementById('feedback-btn');
+
+        // --- 工具函數 ---
+
+        // 格式化金額：將仙轉換為「X元Y角」格式
+        function formatMoney(cents) {
+            let yuan = Math.floor(cents / 100);
+            let jiao = (cents % 100) / 10;
+            let str = '';
+            if (yuan > 0) str += `${yuan}元`;
+            if (jiao > 0) str += `${jiao}角`;
+            if (yuan === 0 && jiao === 0) str = '0元';
+            return str;
+        }
+
+        // 隨機抽取 N 個元素
+        function getRandomItems(arr, n) {
+            let shuffled = [...arr].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, n);
+        }
+
+        // --- 遊戲邏輯 ---
+
+        function login() {
+            let id = elStudentIdInput.value.trim();
+            if (!id) {
+                alert('請先輸入學號！');
+                return;
+            }
+            studentId = id;
+            elLogin.classList.add('hidden-screen');
+            elMenu.classList.remove('hidden-screen');
+        }
+
+        function startGame(mode) {
+            currentMode = mode;
+            score = 0;
+            lives = 3;
+            questionIndex = 0;
+            wrongRecords = [];
+            
+            // 隨機選5題
+            currentQuestions = getRandomItems(itemBanks[mode], 5);
+            
+            updateStatsUI();
+            setupWallet(mode);
+            
+            elMenu.classList.add('hidden-screen');
+            elResult.classList.add('hidden-screen');
+            elGame.classList.remove('hidden-screen');
+            elStats.classList.remove('hidden-screen');
+
+            loadQuestion();
+        }
+
+        function updateStatsUI() {
+            elScore.innerText = `${score} / 5`;
+            elLives.innerText = lives;
+            elTimer.innerText = `${timeLeft}s`;
+            
+            // 時間警示顏色 (最後5秒變紅閃爍)
+            if (timeLeft <= 5) {
+                elTimer.parentElement.classList.replace('text-blue-500', 'text-red-500');
+                elTimer.classList.replace('text-gray-700', 'text-red-600');
+                elTimer.classList.add('animate-pulse');
+            } else {
+                elTimer.parentElement.classList.replace('text-red-500', 'text-blue-500');
+                elTimer.classList.replace('text-red-600', 'text-gray-700');
+                elTimer.classList.remove('animate-pulse');
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 30;
+            updateStatsUI();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateStatsUI();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function handleTimeout() {
+            lives--;
+            let q = currentQuestions[questionIndex];
+            wrongRecords.push(`第${questionIndex + 1}題(${q.name}) - 超時`);
+            showFeedback(false, "時間到！動作要快一點喔。");
+        }
+
+        function setupWallet(mode) {
+            elWalletNotes.innerHTML = '';
+            elWalletCoins.innerHTML = '';
+            
+            if (mode === 'notes' || mode === 'mixed') {
+                elWalletNotesSection.style.display = 'block';
+                currencyData.notes.forEach(note => {
+                    let btn = document.createElement('div');
+                    btn.className = `money-item ${note.class}`;
+                    btn.innerText = note.label;
+                    btn.onclick = () => addToTray(note);
+                    elWalletNotes.appendChild(btn);
+                });
+            } else {
+                elWalletNotesSection.style.display = 'none';
+            }
+
+            if (mode === 'coins' || mode === 'mixed') {
+                elWalletCoinsSection.style.display = 'block';
+                currencyData.coins.forEach(coin => {
+                    let btn = document.createElement('div');
+                    btn.className = `money-item ${coin.class}`;
+                    btn.innerText = coin.label;
+                    btn.onclick = () => addToTray(coin);
+                    elWalletCoins.appendChild(btn);
+                });
+            } else {
+                elWalletCoinsSection.style.display = 'none';
+            }
+        }
+
+        function loadQuestion() {
+            clearTray();
+            startTimer();
+            let q = currentQuestions[questionIndex];
+            
+            // 重新觸發動畫
+            elItemIcon.classList.remove('animate-pop');
+            void elItemIcon.offsetWidth; // trigger reflow
+            elItemIcon.classList.add('animate-pop');
+
+            elItemIcon.innerText = q.icon;
+            elItemName.innerText = q.name;
+            elItemPrice.innerText = formatMoney(q.price);
+        }
+
+        function addToTray(moneyObj) {
+            trayItems.push(moneyObj);
+            renderTray();
+        }
+
+        function removeFromTray(index) {
+            trayItems.splice(index, 1);
+            renderTray();
+        }
+
+        function clearTray() {
+            trayItems = [];
+            renderTray();
+        }
+
+        function renderTray() {
+            elTrayArea.innerHTML = '';
+            let totalCents = 0;
+
+            trayItems.forEach((item, idx) => {
+                totalCents += item.val;
+                let dom = document.createElement('div');
+                // 稍微縮小尺寸適應盤子
+                dom.className = `money-item ${item.class} transform scale-90 m-[-5px]`; 
+                dom.style.position = 'relative';
+                // 加一個刪除提示標籤
+                dom.innerHTML = `${item.label} <div class="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] opacity-0 hover:opacity-100 transition">x</div>`;
+                dom.onclick = () => removeFromTray(idx);
+                elTrayArea.appendChild(dom);
+            });
+
+            elCurrentTotal.innerText = formatMoney(totalCents);
+        }
+
+        function checkAnswer() {
+            if (trayItems.length === 0) return;
+            clearInterval(timerInterval); // 停止計時
+
+            let totalCents = trayItems.reduce((sum, item) => sum + item.val, 0);
+            let targetCents = currentQuestions[questionIndex].price;
+            let q = currentQuestions[questionIndex];
+
+            if (totalCents === targetCents) {
+                // 答對
+                score++;
+                showFeedback(true, `太棒了！你付了正確的金額：${formatMoney(targetCents)}`);
+            } else {
+                // 答錯
+                lives--;
+                wrongRecords.push(`第${questionIndex + 1}題(${q.name}) - 錯誤金額`);
+                let diff = Math.abs(totalCents - targetCents);
+                let msg = totalCents > targetCents ? 
+                          `哎呀！你多付了 ${formatMoney(diff)}。` : 
+                          `哎呀！還欠 ${formatMoney(diff)} 喔。`;
+                showFeedback(false, msg);
+            }
+        }
+
+        function showFeedback(isCorrect, message) {
+            clearInterval(timerInterval); // 確保提示時不計時
+            elFeedbackModal.classList.remove('hidden-screen');
+            setTimeout(() => {
+                elFeedbackBox.classList.remove('scale-90');
+                elFeedbackBox.classList.add('scale-100');
+            }, 10);
+
+            if (isCorrect) {
+                elFeedbackIcon.innerText = '🌟';
+                elFeedbackTitle.innerText = '答對了！';
+                elFeedbackTitle.className = 'text-2xl font-black mb-2 text-green-600';
+                elFeedbackBtn.className = 'bg-green-500 hover:bg-green-600 text-white font-black text-lg px-6 py-2 rounded-xl w-full shadow-md mt-4';
+                elFeedbackBtn.innerText = '繼續購物';
+                // 聲音/視覺特效
+                elFeedbackBox.classList.add('border-4', 'border-green-400');
+            } else {
+                elFeedbackIcon.innerText = '💔';
+                elFeedbackTitle.innerText = '算錯了...';
+                elFeedbackTitle.className = 'text-2xl font-black mb-2 text-red-600';
+                elFeedbackBtn.className = 'bg-red-500 hover:bg-red-600 text-white font-black text-lg px-6 py-2 rounded-xl w-full shadow-md mt-4';
+                
+                // 動畫
+                elFeedbackBox.classList.remove('animate-shake');
+                void elFeedbackBox.offsetWidth;
+                elFeedbackBox.classList.add('animate-shake', 'border-4', 'border-red-400');
+
+                if (lives > 0) {
+                    elFeedbackBtn.innerText = '再試一次';
+                } else {
+                    elFeedbackBtn.innerText = '查看成績';
+                }
+            }
+            
+            elFeedbackMsg.innerText = message;
+            updateStatsUI();
+        }
+
+        // 用於回饋彈窗的按鈕
+        window.nextStep = function() {
+            elFeedbackModal.classList.add('hidden-screen');
+            elFeedbackBox.classList.remove('scale-100', 'border-4', 'border-green-400', 'border-red-400');
+            elFeedbackBox.classList.add('scale-90');
+
+            if (lives <= 0) {
+                endGame();
+                return;
+            }
+
+            // 如果答對了，進入下一題
+            if (elFeedbackTitle.innerText === '答對了！') {
+                questionIndex++;
+                if (questionIndex >= 5) {
+                    endGame();
+                } else {
+                    loadQuestion();
+                }
+            }
+            // 如果答錯但還有命，不切換題目，只清空盤子讓學生重試
+            else {
+                clearTray();
+                startTimer(); // 重新計時
+            }
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            elGame.classList.add('hidden-screen');
+            elStats.classList.add('hidden-screen');
+            elResult.classList.remove('hidden-screen');
+
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('cert-student-id').innerText = studentId;
+            let icon = document.getElementById('result-icon');
+            let title = document.getElementById('result-title');
+            let certBox = document.getElementById('certificate-box');
+
+            // 移除舊的證書樣式
+            certBox.classList.remove('cert-gold', 'cert-silver', 'cert-bronze');
+
+            if (score === 5) {
+                icon.innerText = '🥇';
+                title.innerText = '完美通關！購物達人！';
+                certBox.classList.add('cert-gold');
+            } else if (score >= 3) {
+                icon.innerText = '🥈';
+                title.innerText = '做得好！繼續努力！';
+                certBox.classList.add('cert-silver');
+            } else {
+                icon.innerText = '🥉';
+                title.innerText = '志在參與！下次會更好！';
+                certBox.classList.add('cert-bronze');
+            }
+
+            sendDataToGoogleSheet();
+        }
+
+        function sendDataToGoogleSheet() {
+            const msgEl = document.getElementById('sending-msg');
+            msgEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> 正在傳送成績至系統...';
+            msgEl.className = 'text-sm font-bold text-gray-600 mb-6 bg-white bg-opacity-50 inline-block px-4 py-1 rounded-full';
+
+            // 準備傳送的資料
+            let modeName = currentMode === 'notes' ? '電器店(紙幣)' : (currentMode === 'coins' ? '文具店(硬幣)' : '百貨公司(綜合)');
+            let formData = new FormData();
+            formData.append('studentId', studentId);
+            formData.append('mode', modeName);
+            formData.append('score', score);
+            formData.append('wrongRecords', wrongRecords.length > 0 ? wrongRecords.join('; ') : '全對');
+
+            // 發送請求
+            fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                body: formData,
+                mode: 'no-cors' // 避免 CORS 報錯
+            }).then(() => {
+                msgEl.innerHTML = '<i class="fa-solid fa-check text-green-600 mr-1"></i> 成績已成功傳送至系統！';
+                msgEl.classList.add('bg-green-100');
+            }).catch(error => {
+                console.error('Error!', error.message);
+                msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-600 mr-1"></i> 網絡錯誤，成績未能傳送。';
+                msgEl.classList.add('bg-red-100');
+            });
+        }
+
+        function returnToMenu() {
+            clearInterval(timerInterval);
+            elGame.classList.add('hidden-screen');
+            elResult.classList.add('hidden-screen');
+            elStats.classList.add('hidden-screen');
+            elMenu.classList.remove('hidden-screen');
+        }
+
+        // 防止右鍵等影響操作
+        document.addEventListener('contextmenu', event => event.preventDefault());
+
+    </script>
+</body>
+</html>
